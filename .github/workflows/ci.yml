@@ -71,14 +71,14 @@ jobs:
           key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Install Linux system dependencies
-        if: runner.os == 'Linux'
+      - name: Prepare ${{ matrix.target }}
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential curl file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf xauth xvfb
-
-      - name: Install Rust target
-        run: rustup target add ${{ matrix.target }}
+          if [[ "$CARGO_BUILD_TARGET" == *-linux-* ]]; then
+            sudo apt-get update
+            sudo apt-get install -y build-essential curl file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf xauth xvfb
+          fi
+          rustup target add "$CARGO_BUILD_TARGET"
 
       - name: Cache Cargo dependencies and builds
         uses: Swatinem/rust-cache@v2
@@ -102,13 +102,15 @@ jobs:
       - name: Run frontend tests
         run: bun run test
 
-      - name: Run Rust tests on Linux
-        if: runner.os == 'Linux'
-        run: xvfb-run -a cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
-
-      - name: Run Rust tests on macOS and Windows
-        if: runner.os != 'Linux'
-        run: cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
+      - name: Run Rust tests for ${{ matrix.target }}
+        shell: bash
+        run: |
+          test_command=(cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked --target "$CARGO_BUILD_TARGET")
+          if [[ "$CARGO_BUILD_TARGET" == *-linux-* ]]; then
+            xvfb-run -a "${test_command[@]}"
+          else
+            "${test_command[@]}"
+          fi
 
       - name: Upload Windows installer
         if: runner.os == 'Windows'
