@@ -1,3 +1,4 @@
+// Modified for Dok from Terax by Crynta. See NOTICE.
 import { isValidElement, type ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -15,9 +16,15 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
-  useState: () => {
+  useState: (initial: unknown) => {
     const index = state.cursor++;
-    return [state.slots[index], state.setters[index]];
+    const value =
+      index in state.slots
+        ? state.slots[index]
+        : typeof initial === "function"
+          ? initial()
+          : initial;
+    return [value, state.setters[index]];
   },
   useEffect: () => {},
 }));
@@ -152,7 +159,7 @@ it("reports a notification failure after successful deletion without abandoning 
   );
 });
 
-it.each(["models", "general"])(
+it.each(["models", "general", "backup"])(
   "keeps the toast renderer mounted on the %s settings tab",
   async (tab) => {
     const { Toaster } = await import("@/components/ui/sonner");
