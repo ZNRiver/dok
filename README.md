@@ -155,7 +155,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
 
 ## CI and releases
 
-[CI](.github/workflows/ci.yml) runs frontend and Rust tests, caches Bun and Cargo, and uploads desktop installers on pushes to `main`, pull requests, and manual runs. The build matrix covers Windows x86, x64 and ARM64, plus macOS and Linux x64 and ARM64.
+[CI](.github/workflows/ci.yml) runs **Check & Unit Tests** first to verify and test the frontend. The desktop matrix then builds, runs the Rust tests for each target, and uploads installers. It caches Bun and Cargo and covers Windows x86, x64 and ARM64, plus macOS and Linux x64 and ARM64.
 
 On GitHub, open **Actions → Release → Run workflow** and enter `v0.0.1` or another `vMAJOR.MINOR.PATCH` tag. The [Release workflow](.github/workflows/release.yml) applies that version to the build, runs the same matrix, and publishes the tested installers and SHA-256 checksums against the selected commit. This versioning happens in the workflow checkout.
 
