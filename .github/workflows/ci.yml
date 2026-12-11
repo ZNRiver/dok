@@ -110,13 +110,21 @@ jobs:
         if: runner.os != 'Linux'
         run: cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
 
-      - name: Upload desktop installers
+      - name: Upload Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dok-${{ matrix.target }}
+          if-no-files-found: error
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
+
+      - name: Upload macOS and Linux installers
+        if: runner.os != 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: dok-${{ matrix.target }}
           if-no-files-found: error
           path: |
-            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
             src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
             src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
             src-tauri/target/${{ matrix.target }}/release/bundle/rpm/*.rpm
