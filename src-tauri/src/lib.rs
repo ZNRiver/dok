@@ -271,6 +271,7 @@ pub fn run() {
         .manage(control_state)
         .manage(shell::ShellState::default())
         .manage(secrets::SecretsState::default())
+        .manage(modules::backup::BackupState::default())
         .manage(modules::ssh_transport::Prompts::default())
         .manage(modules::sftp::SftpState::default())
         .manage(fs::watch::FsWatchState::default())
@@ -403,6 +404,12 @@ pub fn run() {
             get_launch_dir,
             get_launch_files,
             open_settings_window,
+            modules::backup::backup_export,
+            modules::backup::backup_choose,
+            modules::backup::backup_unlock,
+            modules::backup::backup_browser_data,
+            modules::backup::backup_restore,
+            modules::backup::backup_cancel,
             agent::agent_enable_hooks,
             agent::agent_disable_hooks,
             agent::agent_hooks_plan,
@@ -468,6 +475,12 @@ pub fn run() {
                         if let Some(state) = app.try_state::<modules::sftp::SftpState>() {
                             state.close_all();
                         }
+                    }
+                    if label == "settings" {
+                        let app = app.clone();
+                        tauri::async_runtime::spawn_blocking(move || {
+                            app.state::<modules::backup::BackupState>().clear();
+                        });
                     }
                 }
                 // Servers exit on stdin EOF, but destructors are not guaranteed

@@ -270,6 +270,22 @@ fn delete_secret(
     }
 }
 
+pub(super) fn backup_ai_key(app: &AppHandle, account: &str) -> Result<Option<String>, String> {
+    get_secret(app, &app.state::<SecretsState>(), "dok-ai", account)
+}
+
+pub(super) fn restore_ai_key(
+    app: &AppHandle,
+    account: &str,
+    value: Option<&str>,
+) -> Result<(), String> {
+    let state = app.state::<SecretsState>();
+    match value {
+        Some(value) => set_secret(app, &state, "dok-ai", account, value.to_owned()),
+        None => delete_secret(app, &state, "dok-ai", account),
+    }
+}
+
 pub(super) fn write_ssh_credential(
     app: &AppHandle,
     id: &str,

@@ -6,8 +6,12 @@ Dok modified the upstream source to introduce the Dok identity and application
 identifier, adopt VS Code shortcuts for the editor, and build with Bun.
 Dok also added the SSH profile sidebar, its native credential storage and
 profile management, OpenSSH connections in terminal tabs, and SFTP file
-management with native file pickers.
+management with native file pickers. Dok also added password-protected backup
+and restore for settings and credentials.
 Third-party components retain their own licenses and upstream attribution.
+
+The backup uses ring and zeroize. Their upstream license notices are supplied
+under licenses/backup/ in source and binary distributions.
 
 The SFTP client uses russh-sftp (https://github.com/AspectUnk/russh-sftp)
 under Apache-2.0. Its native file dialogs use tauri-plugin-dialog and

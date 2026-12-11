@@ -58,6 +58,32 @@ pub struct Profile {
     pub(super) authentication: Authentication,
 }
 
+impl From<&Profile> for ProfileDetails {
+    fn from(profile: &Profile) -> Self {
+        Self {
+            name: profile.name.clone(),
+            host: profile.host.clone(),
+            port: profile.port,
+            username: profile.username.clone(),
+            authentication: profile.authentication,
+        }
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+pub(super) struct BackupConnection {
+    #[serde(flatten)]
+    pub(super) profile: Profile,
+    credential: String,
+}
+
+impl Drop for BackupConnection {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        self.credential.zeroize();
+    }
+}
+
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct SavedProfile {
@@ -286,6 +312,10 @@ pub(super) fn load_credential(app: &AppHandle, id: &str) -> Result<(Profile, Str
     let saved = read_profile(&dir, id)?
         .filter(|saved| !saved.deleted)
         .ok_or("This saved SSH connection no longer exists.")?;
+    read_credential(app, saved)
+}
+
+fn read_credential(app: &AppHandle, saved: SavedProfile) -> Result<(Profile, String), String> {
     let slot = saved.credential_slot();
     let credential = secrets::read_ssh_credential(app, &slot.id, slot.parts)
         .map_err(|_| "Could not access the saved SSH credential.")?;
@@ -298,7 +328,7 @@ pub(super) fn load_credential(app: &AppHandle, id: &str) -> Result<(Profile, Str
             username: saved.profile.username,
             authentication: saved.profile.authentication,
         },
-        id.into(),
+        saved.profile.id,
     )?;
     let credential = normalize_credential(profile.authentication, credential)?;
     Ok((profile, credential))
@@ -389,7 +419,16 @@ fn add_profile(
     input: NewProfile,
     vault: &impl CredentialStore,
 ) -> Result<Profile, String> {
-    let profile = normalize_details(input.details, new_id()?)?;
+    save_new_profile(dir, new_id()?, input, vault)
+}
+
+fn save_new_profile(
+    dir: &Path,
+    id: String,
+    input: NewProfile,
+    vault: &impl CredentialStore,
+) -> Result<Profile, String> {
+    let profile = normalize_details(input.details, id)?;
     let credential = normalize_credential(profile.authentication, input.credential)?;
     let parts = credential_parts(&credential);
     let mut saved = SavedProfile {
@@ -466,6 +505,114 @@ fn delete_profile(dir: &Path, id: &str, vault: &impl CredentialStore) -> Result<
     save_profile(dir, &saved, false)?;
     finish_cleanup(dir, &mut saved, vault);
     Ok(())
+}
+
+pub(super) fn backup_connections(app: &AppHandle) -> Result<Vec<BackupConnection>, String> {
+    let (dir, _lock) = locked_dir(app)?;
+    list_profiles(&dir, app)?
+        .into_iter()
+        .map(|profile| {
+            let saved = read_profile(&dir, &profile.id)?.ok_or("SSH profile disappeared.")?;
+            let (profile, credential) = read_credential(app, saved)?;
+            Ok(BackupConnection {
+                profile,
+                credential,
+            })
+        })
+        .collect()
+}
+
+pub(super) fn validate_backup_connections(connections: &[BackupConnection]) -> Result<(), String> {
+    let mut ids = std::collections::HashSet::new();
+    for connection in connections {
+        let profile = &connection.profile;
+        if !valid_id(&profile.id) || !ids.insert(&profile.id) {
+            return Err("The backup contains invalid or duplicate SSH profiles.".into());
+        }
+        normalize_details(profile.into(), profile.id.clone())?;
+        let _credential = zeroize::Zeroizing::new(normalize_credential(
+            profile.authentication,
+            connection.credential.clone(),
+        )?);
+    }
+    Ok(())
+}
+
+pub(super) fn restore_connections(
+    app: &AppHandle,
+    connections: &[BackupConnection],
+) -> Result<(), String> {
+    let (dir, _lock) = locked_dir(app)?;
+    let previous = connections
+        .iter()
+        .map(|connection| {
+            let Some(mut saved) = read_profile(&dir, &connection.profile.id)? else {
+                return Ok(None);
+            };
+            if saved.deleted {
+                finish_cleanup(&dir, &mut saved, app);
+                if read_profile(&dir, &connection.profile.id)?.is_some() {
+                    return Err("Could not finish cleaning up a deleted SSH profile.".into());
+                }
+                return Ok(None);
+            }
+            let (profile, credential) = read_credential(app, saved)?;
+            Ok(Some(BackupConnection {
+                profile,
+                credential,
+            }))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+
+    for (index, connection) in connections.iter().enumerate() {
+        if let Err(error) = restore_connection(&dir, app, connection, previous[index].is_some()) {
+            let mut rolled_back = true;
+            for (imported, old) in connections[..=index].iter().zip(&previous).rev() {
+                rolled_back &= match old {
+                    Some(old) => restore_connection(&dir, app, old, true).is_ok(),
+                    None => delete_profile(&dir, &imported.profile.id, app).is_ok(),
+                };
+            }
+            return Err(if rolled_back {
+                error
+            } else {
+                format!("{error} Could not fully restore the previous SSH profiles.")
+            });
+        }
+    }
+    Ok(())
+}
+
+fn restore_connection(
+    dir: &Path,
+    vault: &impl CredentialStore,
+    connection: &BackupConnection,
+    exists: bool,
+) -> Result<Profile, String> {
+    let id = &connection.profile.id;
+    let details = (&connection.profile).into();
+    let credential = connection.credential.clone();
+    if exists {
+        update_profile(
+            dir,
+            id,
+            EditProfile {
+                details,
+                credential: Some(credential),
+            },
+            vault,
+        )
+    } else {
+        save_new_profile(
+            dir,
+            id.clone(),
+            NewProfile {
+                details,
+                credential,
+            },
+            vault,
+        )
+    }
 }
 
 fn ensure_main_window(window: &WebviewWindow) -> Result<(), String> {
@@ -708,6 +855,33 @@ mod tests {
         assert!(!profile_path(dir.path(), &saved.id).exists());
         assert!(vault.slots.borrow().is_empty());
         delete_profile(dir.path(), &saved.id, &vault).unwrap();
+    }
+
+    #[test]
+    fn restores_backup_connection_ids_and_replaces_the_vault_credential() {
+        let dir = tempfile::tempdir().unwrap();
+        let vault = Vault::default();
+        let mut connection = BackupConnection {
+            profile: normalize_details(
+                details("Lab", "lab.example", Authentication::Password),
+                OLD_ID.into(),
+            )
+            .unwrap(),
+            credential: "saved-password".into(),
+        };
+        let restored = restore_connection(dir.path(), &vault, &connection, false).unwrap();
+        assert_eq!(restored.id, OLD_ID);
+        assert_eq!(vault.slots.borrow()[OLD_ID], "saved-password");
+        connection.profile.authentication = Authentication::PrivateKey;
+        connection.credential =
+            "-----BEGIN OPENSSH PRIVATE KEY-----\nkey\n-----END OPENSSH PRIVATE KEY-----\n".into();
+        restore_connection(dir.path(), &vault, &connection, true).unwrap();
+        let saved = read_profile(dir.path(), OLD_ID).unwrap().unwrap();
+        assert_eq!(
+            vault.slots.borrow()[&saved.credential_slot().id],
+            connection.credential
+        );
+        assert!(!vault.slots.borrow().contains_key(OLD_ID));
     }
 
     #[test]

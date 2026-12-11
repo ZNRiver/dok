@@ -41,6 +41,13 @@
     "resources": {
       "../LICENSE": "licenses/Apache-2.0.txt",
       "../NOTICE": "licenses/NOTICE.txt",
+      "../licenses/backup/ring/LICENSE": "licenses/backup/ring/LICENSE",
+      "../licenses/backup/ring/LICENSE-BoringSSL": "licenses/backup/ring/LICENSE-BoringSSL",
+      "../licenses/backup/ring/LICENSE-other-bits": "licenses/backup/ring/LICENSE-other-bits",
+      "../licenses/backup/ring/src/polyfill/once_cell/LICENSE-APACHE": "licenses/backup/ring/src/polyfill/once_cell/LICENSE-APACHE",
+      "../licenses/backup/ring/src/polyfill/once_cell/LICENSE-MIT": "licenses/backup/ring/src/polyfill/once_cell/LICENSE-MIT",
+      "../licenses/backup/zeroize/LICENSE-APACHE": "licenses/backup/zeroize/LICENSE-APACHE",
+      "../licenses/backup/zeroize/LICENSE-MIT": "licenses/backup/zeroize/LICENSE-MIT",
       "../packages/ghostty-core/LICENSE": "licenses/terminal/ghostty-web.txt",
       "../packages/ghostty-core/adapted/LICENSE.ghostty": "licenses/terminal/ghostty.txt",
       "../packages/ghostty-core/adapted/LICENSE.restty": "licenses/terminal/restty.txt",

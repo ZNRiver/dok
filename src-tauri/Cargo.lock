@@ -1015,6 +1015,7 @@ dependencies = [
  "proptest",
  "regex",
  "reqwest",
+ "ring",
  "russh-sftp",
  "rustls",
  "serde",
@@ -1040,6 +1041,7 @@ dependencies = [
  "which",
  "window-vibrancy",
  "windows-sys 0.101.0",
+ "zeroize",
 ]
 
 [[package]]

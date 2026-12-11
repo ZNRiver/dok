@@ -2,6 +2,7 @@ pub mod agent;
 pub mod agent_events;
 pub mod agent_json;
 pub mod ai_sessions;
+pub mod backup;
 #[cfg(target_os = "macos")]
 pub mod app_menu;
 #[cfg(feature = "bench")]
