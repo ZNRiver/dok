@@ -1,0 +1,125 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Dok",
+  "version": "0.9.0",
+  "identifier": "app.dok.terminal",
+  "build": {
+    "beforeDevCommand": "bun run build:cli:dev && bun run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "bun run build:cli && bun run build",
+    "frontendDist": "../dist",
+    "removeUnusedCommands": true
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "title": "Dok",
+        "width": 800,
+        "height": 600,
+        "minWidth": 420,
+        "minHeight": 280,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "visible": false,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset: http://asset.localhost https://asset.localhost blob:; media-src 'self' asset: http://asset.localhost https://asset.localhost blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost dok-pty: http://dok-pty.localhost https: http://localhost:* http://127.0.0.1:*; frame-src 'self' http: https: asset: http://asset.localhost https://asset.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "externalBin": [
+      "binaries/dok-cli"
+    ],
+    "resources": {
+      "../LICENSE": "licenses/Apache-2.0.txt",
+      "../NOTICE": "licenses/NOTICE.txt",
+      "../packages/ghostty-core/LICENSE": "licenses/terminal/ghostty-web.txt",
+      "../packages/ghostty-core/adapted/LICENSE.ghostty": "licenses/terminal/ghostty.txt",
+      "../packages/ghostty-core/adapted/LICENSE.restty": "licenses/terminal/restty.txt",
+      "../src/modules/terminal/ghostty/webgl/LICENSE.xterm-js": "licenses/terminal/xterm-js.txt"
+    },
+    "targets": "all",
+    "createUpdaterArtifacts": false,
+    "copyright": "Copyright 2026 Crynta",
+    "license": "Apache-2.0",
+    "publisher": "Dok",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "entitlements": "./entitlements.plist"
+    },
+    "linux": {
+      "deb": {
+        "section": "utils",
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gtk3"
+        ]
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English"
+        ],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "./installer-hooks.nsh"
+      }
+    },
+    "category": "DeveloperTool",
+    "shortDescription": "AI-native terminal emulator",
+    "longDescription": "Dok — an open-source AI-native terminal emulator with multi-tab, file explorer, code editor, web preview, voice input, and AI agents.",
+    "fileAssociations": [
+      {
+        "name": "Dok Document",
+        "role": "Editor",
+        "mimeType": "text/plain",
+        "ext": [
+          "json", "jsonc", "txt", "log", "csv", "tsv",
+          "md", "markdown", "mdx",
+          "js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts",
+          "java", "kt", "kts", "gradle",
+          "py", "rb", "php", "go", "rs", "swift", "dart", "lua",
+          "c", "h", "cpp", "cc", "hpp", "hh", "cs",
+          "html", "htm", "css", "scss", "sass", "less", "vue", "svelte",
+          "xml", "yaml", "yml", "toml", "ini", "cfg", "conf", "properties",
+          "sh", "bash", "zsh", "sql", "graphql", "proto"
+        ]
+      }
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": []
+    }
+  }
+}

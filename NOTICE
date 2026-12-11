@@ -1,0 +1,110 @@
+Dok
+Based on Terax by Crynta (https://github.com/crynta/terax-ai).
+Copyright 2026 Crynta. Licensed under Apache License 2.0. See LICENSE.
+
+Dok modified the upstream source to introduce the Dok identity and application
+identifier, adopt VS Code shortcuts for the editor, and build with Bun.
+Dok also added the SSH profile sidebar, its native credential storage and
+profile management, OpenSSH connections in terminal tabs, and SFTP file
+management with native file pickers.
+Third-party components retain their own licenses and upstream attribution.
+
+The SFTP client uses russh-sftp (https://github.com/AspectUnk/russh-sftp)
+under Apache-2.0. Its native file dialogs use tauri-plugin-dialog and
+tauri-plugin-fs, copyright 2019-2023 Tauri Programme within The Commons
+Conservancy, under the Apache-2.0 option of their dual license. The
+Apache-2.0 license text is supplied with this distribution.
+
+Native file dialogs also use RFD (https://github.com/PolyMeilex/rfd):
+
+MIT License
+
+Copyright (c) 2022 Bartłomiej Maryńczak
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The module registration in src-tauri/src/modules/mod.rs was modified for Dok.
+
+Modified files with formats that do not carry a source comment:
+- .size-limit.json (modified)
+- dok-icon.png (modified)
+- nix/sources.json (modified)
+- package.json (modified)
+- packages/ghostty-core/package.json (modified)
+- public/logo.png (modified)
+- scripts/app-lab/experiments/tab-switch-toggles.patch (modified)
+- src-tauri/Cargo.lock (modified)
+- src-tauri/icons/128x128.png (modified)
+- src-tauri/icons/128x128@2x.png (modified)
+- src-tauri/icons/32x32.png (modified)
+- src-tauri/icons/64x64.png (modified)
+- src-tauri/icons/Square107x107Logo.png (modified)
+- src-tauri/icons/Square142x142Logo.png (modified)
+- src-tauri/icons/Square150x150Logo.png (modified)
+- src-tauri/icons/Square284x284Logo.png (modified)
+- src-tauri/icons/Square30x30Logo.png (modified)
+- src-tauri/icons/Square310x310Logo.png (modified)
+- src-tauri/icons/Square44x44Logo.png (modified)
+- src-tauri/icons/Square71x71Logo.png (modified)
+- src-tauri/icons/Square89x89Logo.png (modified)
+- src-tauri/icons/StoreLogo.png (modified)
+- src-tauri/icons/android/mipmap-hdpi/ic_launcher.png (modified)
+- src-tauri/icons/android/mipmap-hdpi/ic_launcher_foreground.png (modified)
+- src-tauri/icons/android/mipmap-hdpi/ic_launcher_round.png (modified)
+- src-tauri/icons/android/mipmap-mdpi/ic_launcher.png (modified)
+- src-tauri/icons/android/mipmap-mdpi/ic_launcher_foreground.png (modified)
+- src-tauri/icons/android/mipmap-mdpi/ic_launcher_round.png (modified)
+- src-tauri/icons/android/mipmap-xhdpi/ic_launcher.png (modified)
+- src-tauri/icons/android/mipmap-xhdpi/ic_launcher_foreground.png (modified)
+- src-tauri/icons/android/mipmap-xhdpi/ic_launcher_round.png (modified)
+- src-tauri/icons/android/mipmap-xxhdpi/ic_launcher.png (modified)
+- src-tauri/icons/android/mipmap-xxhdpi/ic_launcher_foreground.png (modified)
+- src-tauri/icons/android/mipmap-xxhdpi/ic_launcher_round.png (modified)
+- src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher.png (modified)
+- src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher_foreground.png (modified)
+- src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher_round.png (modified)
+- src-tauri/icons/icon.icns (modified)
+- src-tauri/icons/icon.ico (modified)
+- src-tauri/icons/icon.png (modified)
+- src-tauri/icons/ios/AppIcon-20x20@1x.png (modified)
+- src-tauri/icons/ios/AppIcon-20x20@2x-1.png (modified)
+- src-tauri/icons/ios/AppIcon-20x20@2x.png (modified)
+- src-tauri/icons/ios/AppIcon-20x20@3x.png (modified)
+- src-tauri/icons/ios/AppIcon-29x29@1x.png (modified)
+- src-tauri/icons/ios/AppIcon-29x29@2x-1.png (modified)
+- src-tauri/icons/ios/AppIcon-29x29@2x.png (modified)
+- src-tauri/icons/ios/AppIcon-29x29@3x.png (modified)
+- src-tauri/icons/ios/AppIcon-40x40@1x.png (modified)
+- src-tauri/icons/ios/AppIcon-40x40@2x-1.png (modified)
+- src-tauri/icons/ios/AppIcon-40x40@2x.png (modified)
+- src-tauri/icons/ios/AppIcon-40x40@3x.png (modified)
+- src-tauri/icons/ios/AppIcon-512@2x.png (modified)
+- src-tauri/icons/ios/AppIcon-60x60@2x.png (modified)
+- src-tauri/icons/ios/AppIcon-60x60@3x.png (modified)
+- src-tauri/icons/ios/AppIcon-76x76@1x.png (modified)
+- src-tauri/icons/ios/AppIcon-76x76@2x.png (modified)
+- src-tauri/icons/ios/AppIcon-83.5x83.5@2x.png (modified)
+- src-tauri/tauri.conf.json (modified)
+- src-tauri/tauri.windows.conf.json (modified)
+- src/assets/fonts/dok-terminal-symbols-mdi.woff2 (renamed; font data retained)
+- src/assets/fonts/dok-terminal-symbols.woff2 (renamed; font data retained)
+- src/modules/ai/lib/pathPolicy.json (modified)
+- src/modules/editor/lib/vim.ts (removed)
+- pnpm-lock.yaml (replaced by bun.lock)
+- pnpm-workspace.yaml (replaced by Bun configuration)

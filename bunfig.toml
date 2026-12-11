@@ -1,0 +1,5 @@
+# Modified for Dok from Terax by Crynta. See NOTICE.
+[install]
+linker = "isolated"
+# Keep the 3-day minimum used by the previous package manager.
+minimumReleaseAge = 259200
