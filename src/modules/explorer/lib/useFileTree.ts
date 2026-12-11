@@ -1,3 +1,4 @@
+// Modified for Dok from Terax by Crynta. See NOTICE.
 import { invoke } from "@tauri-apps/api/core";
 import {
   useCallback,
@@ -513,8 +514,10 @@ export function useFileTree(rootPath: string | null, options?: Options) {
         });
         optionsRef.current?.onPathRenamed?.(renaming, to);
         if (scopeKeyRef.current === scopeKey) await fetchChildren(parent);
+        return to;
       } catch (e) {
         console.error("fs_rename failed:", e);
+        toast.error("Rename failed", { description: String(e) });
       } finally {
         setRenaming(null);
       }

@@ -1,3 +1,14 @@
+// Modified for Dok from Terax by Crynta. See NOTICE.
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   ContextMenu,
@@ -27,7 +38,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { IS_MAC, IS_WINDOWS } from "@/lib/platform";
+import { IS_MAC, IS_WINDOWS, isPrimaryModifierPressed } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { ExplorerSearch, type ExplorerSearchHandle } from "./ExplorerSearch";
 import {
@@ -61,6 +72,7 @@ import { useGlobalShortcuts } from "@/modules/shortcuts";
 import { usePreferencesStore } from "@/modules/settings/preferences";
 import type { GitStatusSnapshot } from "@/modules/git";
 import type { TerminalPathDropTarget } from "@/modules/terminal";
+import { toast } from "sonner";
 
 export type FileExplorerHandle = {
   focus: () => void;
@@ -291,15 +303,6 @@ export const FileExplorer = memo(
       lookupGitStatus,
     ]);
 
-    const rowActions = useMemo<RowActions>(
-      () => ({
-        toggle: tree.toggle,
-        beginRename: tree.beginRename,
-        commitRename: tree.commitRename,
-        cancelRename: tree.cancelRename,
-      }),
-      [tree.toggle, tree.beginRename, tree.commitRename, tree.cancelRename],
-    );
     const renameInProgress =
       tree.renaming !== null || tree.pendingCreate !== null;
 
@@ -309,6 +312,10 @@ export const FileExplorer = memo(
       isDir: boolean;
     } | null>(null);
     const [deleteConfirm, setDeleteConfirm] = useState(false);
+    const [keyboardDelete, setKeyboardDelete] = useState<{
+      scope: typeof pasteScopeRef.current;
+      paths: string[];
+    } | null>(null);
     const [menuIsBatch, setMenuIsBatch] = useState(false);
     // Bumped on every right-click so the menu content remounts and the popper
     // re-anchors to the new cursor (floating-ui won't reposition on an anchor
@@ -329,6 +336,28 @@ export const FileExplorer = memo(
       setSelectedPaths(new Set([path]));
       setAnchorPath(path);
     }, []);
+
+    const rowActions = useMemo<RowActions>(
+      () => ({
+        toggle: tree.toggle,
+        beginRename: tree.beginRename,
+        commitRename: async (name) => {
+          const scope = pasteScopeRef.current;
+          const path = await tree.commitRename(name);
+          if (path && pasteScopeRef.current === scope)
+            collapseSelectionTo(path);
+        },
+        cancelRename: tree.cancelRename,
+        focusTree: () => containerRef.current?.focus({ preventScroll: true }),
+      }),
+      [
+        tree.toggle,
+        tree.beginRename,
+        tree.commitRename,
+        tree.cancelRename,
+        collapseSelectionTo,
+      ],
+    );
 
     const getSelectedPaths = useCallback(() => selectedPathsRef.current, []);
 
@@ -541,12 +570,21 @@ export const FileExplorer = memo(
       tree.pendingCreate?.parentPath === rootPath ? tree.pendingCreate : null;
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (tree.renaming || tree.pendingCreate || isSearchOpen) return;
+      if (
+        e.defaultPrevented ||
+        e.nativeEvent.isComposing ||
+        tree.renaming ||
+        tree.pendingCreate ||
+        isSearchActive ||
+        keyboardDelete
+      )
+        return;
       const target = e.target as HTMLElement;
       if (
         target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
-        target.isContentEditable
+        target.isContentEditable ||
+        !e.currentTarget.contains(target)
       )
         return;
 
@@ -559,6 +597,51 @@ export const FileExplorer = memo(
       }
 
       if (entryPaths.length === 0) return;
+
+      if (
+        isPrimaryModifierPressed(e) &&
+        !(IS_MAC ? e.ctrlKey : e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "a"
+      ) {
+        e.preventDefault();
+        setSelectedPaths(new Set(entryPaths));
+        if (!anchorPath) setAnchorPath(entryPaths[0]);
+        return;
+      }
+
+      const deleteKey = IS_MAC
+        ? e.key === "Backspace" && e.metaKey && !e.ctrlKey
+        : e.key === "Delete" && !e.ctrlKey && !e.metaKey;
+      if (deleteKey && !e.altKey && !e.shiftKey && selectedPaths.size > 0) {
+        e.preventDefault();
+        if (!e.repeat) {
+          setKeyboardDelete({
+            scope: pasteScopeRef.current,
+            paths: [...selectedPaths],
+          });
+        }
+        return;
+      }
+
+      if (
+        e.key === "F2" &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.shiftKey
+      ) {
+        e.preventDefault();
+        if (!e.repeat && selectedPaths.size === 1) {
+          const [path] = selectedPaths;
+          if (entryIndexByPath.has(path)) {
+            scrollEntryIntoView(path);
+            tree.beginRename(path);
+          }
+        }
+        return;
+      }
 
       if (e.key === "Escape" && selectedPaths.size > 1) {
         e.preventDefault();
@@ -608,8 +691,11 @@ export const FileExplorer = memo(
           if (row.isDir && row.isExpanded) {
             tree.toggle(row.path);
           } else {
-            const parent = row.path.slice(0, row.path.lastIndexOf("/"));
-            if (parent && parent !== rootPath) collapseSelectionTo(parent);
+            const parent = parentOf(row.path, windowsPaths, rootPath);
+            if (parent !== rootPath && entryIndexByPath.has(parent)) {
+              collapseSelectionTo(parent);
+              requestAnimationFrame(() => scrollEntryIntoView(parent));
+            }
           }
           break;
         }
@@ -679,6 +765,52 @@ export const FileExplorer = memo(
         tabIndex={0}
         onKeyDown={handleKeyDown}
       >
+        <AlertDialog
+          open={
+            keyboardDelete !== null &&
+            keyboardDelete.scope === pasteScopeRef.current
+          }
+          onOpenChange={(open) => {
+            if (!open) setKeyboardDelete(null);
+          }}
+        >
+          <AlertDialogContent
+            onCloseAutoFocus={() =>
+              containerRef.current?.focus({ preventScroll: true })
+            }
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Delete{" "}
+                {keyboardDelete?.paths.length === 1
+                  ? "item"
+                  : `${keyboardDelete?.paths.length ?? 0} items`}
+                ?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Delete the selected files and folders from disk.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={() => {
+                  if (keyboardDelete?.scope !== pasteScopeRef.current) return;
+                  void tree
+                    .deletePaths(keyboardDelete.paths)
+                    .catch((error) =>
+                      toast.error("Delete failed", {
+                        description: String(error),
+                      }),
+                    );
+                }}
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border/60 px-2">
           <span
             className="flex flex-1 items-center truncate text-xs font-medium text-foreground/80"
@@ -923,6 +1055,13 @@ export const FileExplorer = memo(
                     onSelect={() => void revealInFinder(menuTarget.path)}
                   >
                     Reveal in Finder
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    className={COMPACT_ITEM}
+                    onSelect={() => tree.beginRename(menuTarget.path)}
+                  >
+                    Rename
+                    <ContextMenuShortcut>F2</ContextMenuShortcut>
                   </ContextMenuItem>
                   <ContextMenuSeparator />
                   <ContextMenuItem

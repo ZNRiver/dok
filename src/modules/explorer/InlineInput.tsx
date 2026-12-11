@@ -1,3 +1,4 @@
+// Modified for Dok from Terax by Crynta. See NOTICE.
 import { useLayoutEffect, useRef, useState } from "react";
 
 type Props = {
@@ -5,6 +6,7 @@ type Props = {
   placeholder?: string;
   onCommit: (value: string) => void;
   onCancel: () => void;
+  onKeyboardFinish?: () => void;
 };
 
 /**
@@ -17,6 +19,7 @@ export function InlineInput({
   placeholder,
   onCommit,
   onCancel,
+  onKeyboardFinish,
 }: Props) {
   const [value, setValue] = useState(initial);
   const ref = useRef<HTMLInputElement>(null);
@@ -39,6 +42,7 @@ export function InlineInput({
     // the left edge. We're already rendering the input where it should be
     // visible — there is no scroll-into-view we need from focus().
     const focus = () => {
+      if (committedRef.current) return;
       el.focus({ preventScroll: true });
       const dot = initial.lastIndexOf(".");
       if (dot > 0) el.setSelectionRange(0, dot);
@@ -77,12 +81,15 @@ export function InlineInput({
         if (e.key === "Enter") {
           e.preventDefault();
           commit();
+          onKeyboardFinish?.();
         } else if (e.key === "Escape") {
           e.preventDefault();
           cancel();
+          onKeyboardFinish?.();
         }
       }}
       onBlur={() => {
+        if (committedRef.current) return;
         if (!settledRef.current) {
           ref.current?.focus({ preventScroll: true });
           return;

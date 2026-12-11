@@ -1,3 +1,4 @@
+// Modified for Dok from Terax by Crynta. See NOTICE.
 import { cn } from "@/lib/utils";
 import { isPrimaryModifierPressed } from "@/lib/platform";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
@@ -15,6 +16,7 @@ export type RowActions = {
   beginRename: (path: string) => void;
   commitRename: (newName: string) => void | Promise<void>;
   cancelRename: () => void;
+  focusTree: () => void;
 };
 
 export type EntryRowProps = {
@@ -78,6 +80,7 @@ function EntryRowImpl(props: EntryRowProps) {
           initial={name}
           onCommit={actions.commitRename}
           onCancel={actions.cancelRename}
+          onKeyboardFinish={actions.focusTree}
         />
       </div>
     );

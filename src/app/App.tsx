@@ -1024,11 +1024,11 @@ export default function App() {
           ? leafIds(activeTab.paneTree).length
           : null;
       if (shouldDisablePaneSwapShortcut(id, terminalPaneCount)) return true;
-      if (
+      const codeEditorFocused =
         activeTab?.kind === "editor" &&
         e.target instanceof Element &&
-        e.target.closest(".dok-code-editor .cm-content")
-      ) {
+        e.target.closest(".dok-code-editor .cm-content") !== null;
+      if (codeEditorFocused) {
         const key = e.key.toLowerCase();
         if (
           (IS_MAC &&
@@ -1040,6 +1040,13 @@ export default function App() {
               (id === "pane.source" && key === "g") ||
               (id === "pane.focusNext" && key === "]") ||
               (id === "pane.focusPrev" && key === "["))) ||
+          (!IS_MAC &&
+            id === "pane.splitDown" &&
+            e.ctrlKey &&
+            e.shiftKey &&
+            !e.metaKey &&
+            !e.altKey &&
+            key === "enter") ||
           (IS_LINUX &&
             id === "agent.focusAttention" &&
             e.ctrlKey &&
@@ -1054,11 +1061,21 @@ export default function App() {
       if (
         id === "editor.undo" ||
         id === "editor.redo" ||
-        id === "editor.save" ||
         id === "editor.aiComplete" ||
         id === "editor.codeComplete"
       ) {
-        return activeTab?.kind !== "editor";
+        return !codeEditorFocused;
+      }
+      if (id === "editor.save") {
+        const target = e.target;
+        return (
+          activeTab?.kind !== "editor" ||
+          (target instanceof Element &&
+            target.closest(
+              "input, textarea, [contenteditable]:not([contenteditable='false'])",
+            ) !== null &&
+            target.closest(".dok-code-editor") === null)
+        );
       }
       if (id === "ai.askSelection") {
         const target =
