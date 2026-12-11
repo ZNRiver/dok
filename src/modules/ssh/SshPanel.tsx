@@ -1,4 +1,5 @@
 // Added for Dok. Licensed under Apache-2.0.
+import { ValidatedForm } from "@/components/ui/validated-form";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -390,7 +391,7 @@ function SshProfileForm({
             : "Save the server details and the credential for this connection."}
         </DialogDescription>
       </DialogHeader>
-      <form onSubmit={save} autoComplete="off" className="grid gap-4">
+      <ValidatedForm onSubmit={save} autoComplete="off" className="grid gap-4">
         <fieldset disabled={pending} className="grid gap-3.5">
           <div className="grid gap-1.5">
             <Label htmlFor="ssh-name">Name</Label>
@@ -562,7 +563,7 @@ function SshProfileForm({
             {pending ? "Saving…" : "Save connection"}
           </Button>
         </DialogFooter>
-      </form>
+      </ValidatedForm>
     </DialogContent>
   );
 }

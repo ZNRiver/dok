@@ -1,4 +1,5 @@
 // Added for Dok. Licensed under Apache-2.0.
+import { ValidatedForm } from "@/components/ui/validated-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,7 +66,7 @@ function PromptDialog({ prompt }: { prompt: SshPrompt }) {
               : `Enter the passphrase for the private key used to connect to ${prompt.host}.`}
           </DialogDescription>
         </DialogHeader>
-        <form className="grid gap-4" onSubmit={submit}>
+        <ValidatedForm className="grid gap-4" onSubmit={submit}>
           {trust ? (
             <output className="select-text break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">
               {prompt.fingerprint}
@@ -100,7 +101,7 @@ function PromptDialog({ prompt }: { prompt: SshPrompt }) {
               {trust ? "Trust and connect" : "Connect"}
             </Button>
           </DialogFooter>
-        </form>
+        </ValidatedForm>
       </DialogContent>
     </Dialog>
   );

@@ -1,4 +1,5 @@
 // Added for Dok. Licensed under Apache-2.0.
+import { ValidatedForm } from "@/components/ui/validated-form";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -25,6 +26,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Add01Icon,
@@ -281,18 +289,18 @@ export function SftpFiles({
               <Label htmlFor="sftp-profile" className="text-xs">
                 SSH connection
               </Label>
-              <select
-                id="sftp-profile"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                value={candidate.id}
-                onChange={(event) => setSelected(event.currentTarget.value)}
-              >
-                {profiles.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+              <Select value={candidate.id} onValueChange={setSelected}>
+                <SelectTrigger id="sftp-profile" size="sm" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {profiles.map(({ id, name }) => (
+                    <SelectItem key={id} value={id}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Button size="sm" onClick={() => void connect()}>
                 Connect
               </Button>
@@ -314,7 +322,7 @@ export function SftpFiles({
               Disconnect
             </Button>
           </div>
-          <form
+          <ValidatedForm
             className="flex items-center gap-1 px-2 py-1.5"
             onSubmit={(event) => {
               event.preventDefault();
@@ -364,7 +372,7 @@ export function SftpFiles({
             >
               <HugeiconsIcon icon={Refresh01Icon} />
             </Button>
-          </form>
+          </ValidatedForm>
           <div className="flex items-center gap-1 border-b border-border/50 px-2 pb-1.5">
             <Button
               size="xs"
@@ -550,7 +558,7 @@ export function SftpFiles({
                 {directory?.displayPath}
               </DialogDescription>
             </DialogHeader>
-            <form className="grid gap-4" onSubmit={saveDialog}>
+            <ValidatedForm className="grid gap-4" onSubmit={saveDialog}>
               {dialog.kind === "edit" ? (
                 <Textarea
                   name="text"
@@ -593,7 +601,7 @@ export function SftpFiles({
                   {disabled ? busy : "Save"}
                 </Button>
               </DialogFooter>
-            </form>
+            </ValidatedForm>
           </DialogContent>
         </Dialog>
       )}

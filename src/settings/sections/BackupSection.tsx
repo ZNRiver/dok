@@ -1,4 +1,5 @@
 // Added for Dok. Licensed under Apache-2.0.
+import { ValidatedForm } from "@/components/ui/validated-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -111,7 +112,7 @@ export function BackupSection() {
         description="Save or restore your Dok settings in one file."
       />
 
-      <form
+      <ValidatedForm
         onSubmit={exportBackup}
         className="flex flex-col items-start gap-3 rounded-lg border border-border/60 bg-card/60 p-4"
       >
@@ -163,7 +164,7 @@ export function BackupSection() {
         <Button type="submit" size="sm" disabled={busy}>
           Export backup
         </Button>
-      </form>
+      </ValidatedForm>
 
       <div className="flex flex-col items-start gap-3 rounded-lg border border-border/60 bg-card/60 p-4">
         <h2 className="text-sm font-medium">Import backup</h2>
@@ -182,7 +183,10 @@ export function BackupSection() {
           Choose backup file
         </Button>
         {file?.status === "locked" && (
-          <form onSubmit={unlock} className="grid w-full max-w-80 gap-2">
+          <ValidatedForm
+            onSubmit={unlock}
+            className="grid w-full max-w-80 gap-2"
+          >
             <Label htmlFor="backup-import-password">
               Password for this encrypted backup
             </Label>
@@ -198,7 +202,7 @@ export function BackupSection() {
             <Button type="submit" size="sm" disabled={busy}>
               Unlock backup
             </Button>
-          </form>
+          </ValidatedForm>
         )}
         {summary && (
           <>

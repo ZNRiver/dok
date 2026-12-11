@@ -1,4 +1,6 @@
+// Modified for Dok from Terax by Crynta. See NOTICE.
 import { type RefObject, useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { homeDir } from "@tauri-apps/api/path";
 import { native } from "@/modules/ai/lib/native";
 import type { Tab } from "@/modules/tabs";
@@ -82,7 +84,7 @@ export function useWorkspaceSwitcher({
       }
       const dirty = tabsRef.current.some((t) => t.kind === "editor" && t.dirty);
       if (dirty) {
-        window.alert(
+        toast.error(
           "Save or close unsaved editor tabs before switching workspace.",
         );
         return false;
@@ -92,7 +94,7 @@ export function useWorkspaceSwitcher({
       try {
         nextHome = await resolveEnvHome(env);
       } catch (e) {
-        window.alert(String(e));
+        toast.error("Could not switch workspace", { description: String(e) });
         return false;
       }
 
