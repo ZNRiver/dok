@@ -149,9 +149,15 @@ bun run tauri build        # production bundle
 bun run lint
 bun run check-types
 bun run test
-cd src-tauri && cargo clippy --all-targets --locked -- -D warnings   # Rust lint (matches CI)
-cd src-tauri && cargo nextest run --locked                           # or: cargo test --locked
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
 ```
+
+## CI and releases
+
+[CI](.github/workflows/ci.yml) runs frontend and Rust tests, caches Bun and Cargo, and uploads desktop installers on pushes to `main`, pull requests, and manual runs. The build matrix covers Windows x86, x64 and ARM64, plus macOS and Linux x64 and ARM64.
+
+On GitHub, open **Actions → Release → Run workflow** and enter `v0.0.1` or another `vMAJOR.MINOR.PATCH` tag. The [Release workflow](.github/workflows/release.yml) applies that version to the build, runs the same matrix, and publishes the tested installers and SHA-256 checksums against the selected commit. This versioning happens in the workflow checkout.
 
 ## Tech stack
 
@@ -165,7 +171,7 @@ Issues and PRs are welcome! Feel free to open issues, suggest features, or submi
 
 <a href="https://signpath.org"><img src="https://avatars.githubusercontent.com/u/34448643?s=200&v=4" width="80" alt="SignPath" align="left" /></a>
 
-Windows builds are signed with a free code signing certificate provided by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org).
+Upstream Terax used a Windows code signing certificate provided by [SignPath.io](https://signpath.io) and the [SignPath Foundation](https://signpath.org). The Dok release workflow ships installers without a Windows code signing certificate.
 
 <br clear="left" />
 
