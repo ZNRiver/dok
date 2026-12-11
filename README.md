@@ -13,24 +13,47 @@
   <a href="#development">Build from source</a>
 </p>
 
+![Dok terminal with two split panes showing a Vite dev server and a shell running Git and Bun commands](docs/images/terminal.png)
+
+Run a development server in one pane and keep Git, tests, or a remote shell in another. The screenshots below use a sample workspace and demo data.
+
 ## Features
 
 - **Terminal** with tabs, split panes, and rendering powered by Ghostty VT.
 - **Code editor** with VS Code–style shortcuts, syntax highlighting, optional language server support, and Markdown preview.
 - **File explorer and Git** for browsing files, renaming with `F2`, reviewing diffs, staging changes, and browsing commit history.
 - **SSH and SFTP** to open saved connections in the terminal and browse, upload, download, or edit remote files.
+- **Web previews** for opening a local development server in a Dok tab.
 - **Settings backup** in a single `.dok-backup` file. Password-protected exports can include SSH credentials and provider API keys.
 - **AI agents** that use your own API keys or local endpoints such as Ollama and LM Studio. Configure models under **Settings → Models**.
 
-## SSH and SFTP
+## Workspace tour
+
+### Editor and file explorer
+
+![Dok editing a TypeScript test beside the project file tree](docs/images/editor.png)
+
+Open source files from the sidebar and edit them in place. Press `F2` to rename a selected file in the explorer, or use familiar shortcuts such as `Alt+↑` and `Alt+↓` to move lines in the editor.
+
+### Git history
+
+![Dok's Git history showing a branch merge, commit subjects, authors, and file change counts](docs/images/git-history.png)
+
+Follow branches and merges in the commit graph. Select a commit to inspect its changed files and open a diff.
+
+### SSH and SFTP
 
 ![Dok's SSH sidebar showing saved connections and remote files over SFTP](docs/images/ssh-sftp.png)
 
-The screenshot shows sample connections and files.
-
 Open **SSH → Connections** in the sidebar to add a server. Authenticate with a password or import or paste a private key. Click a saved connection to open a terminal session, or switch to **Files** to work with remote files.
 
-## Backup
+### Themes
+
+![Dok theme settings showing color swatches and built-in presets including Tokyo Night](docs/images/themes.png)
+
+Pick a preset or create and import a custom theme under **Settings → Themes**. You can also configure a background image and choose a separate editor theme.
+
+### Backup
 
 ![The Backup tab in Dok Settings with password encryption and export and import controls](docs/images/backup.png)
 
