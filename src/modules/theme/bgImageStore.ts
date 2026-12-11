@@ -29,7 +29,7 @@ function openDb(): Promise<IDBDatabase> {
   return p;
 }
 
-async function putBgImage(id: string, blob: Blob): Promise<void> {
+export async function putBgImage(id: string, blob: Blob): Promise<void> {
   const db = await openDb();
   try {
     await new Promise<void>((resolve, reject) => {

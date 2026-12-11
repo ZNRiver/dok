@@ -1,13 +1,18 @@
 // Modified for Dok from Terax by Crynta. See NOTICE.
 import { Toaster } from "@/components/ui/sonner";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WindowControls } from "@/components/WindowControls";
 import { IS_MAC, USE_CUSTOM_WINDOW_CONTROLS } from "@/lib/platform";
-import type { SettingsTab } from "@/modules/settings/openSettingsWindow";
+import {
+  BACKUP_SEARCH_TERMS,
+  type SettingsTab,
+} from "@/modules/settings/openSettingsWindow";
 import { usePreferencesStore } from "@/modules/settings/preferences";
 import { WindowActivityBridge } from "@/modules/theme";
 import {
   AiScanIcon,
+  File01Icon,
   InformationCircleIcon,
   KeyboardIcon,
   PaintBoardIcon,
@@ -20,6 +25,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { type JSX, useEffect, useState } from "react";
 import { AboutSection } from "./sections/AboutSection";
 import { AgentsSection } from "./sections/AgentsSection";
+import { BackupSection } from "./sections/BackupSection";
 import { EditorSection } from "./sections/EditorSection";
 import { GeneralSection } from "./sections/GeneralSection";
 import { ModelsSection } from "./sections/ModelsSection";
@@ -64,6 +70,12 @@ const TABS: {
     component: AgentsSection,
   },
   {
+    id: "backup",
+    label: "Backup",
+    icon: File01Icon,
+    component: BackupSection,
+  },
+  {
     id: "about",
     label: "About",
     icon: InformationCircleIcon,
@@ -71,15 +83,21 @@ const TABS: {
   },
 ];
 
-const VALID_TABS: SettingsTab[] = [
-  "general",
-  "editor",
-  "themes",
-  "shortcuts",
-  "models",
-  "agents",
-  "about",
-];
+const VALID_TABS = new Set<string>(TABS.map((tab) => tab.id));
+
+function searchTabs(query: string) {
+  const words = query
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/);
+  return TABS.filter((tab) => {
+    const terms =
+      tab.id === "backup" ? BACKUP_SEARCH_TERMS : [tab.label.toLowerCase()];
+    return words.every((word) => terms.some((term) => term.includes(word)));
+  });
+}
 
 function readInitialTab(): SettingsTab {
   if (typeof window === "undefined") return "general";
@@ -87,12 +105,13 @@ function readInitialTab(): SettingsTab {
   const t = url.searchParams.get("tab");
   // Back-compat: legacy "ai" / "connections" → "models".
   if (t === "ai" || t === "connections") return "models";
-  if (t && (VALID_TABS as string[]).includes(t)) return t as SettingsTab;
+  if (t && VALID_TABS.has(t)) return t as SettingsTab;
   return "general";
 }
 
 export function SettingsApp() {
   const [active, setActive] = useState<SettingsTab>(readInitialTab);
+  const [query, setQuery] = useState("");
   const init = usePreferencesStore((s) => s.init);
   const ActiveSection = TABS.find((t) => t.id === active)?.component;
 
@@ -106,7 +125,8 @@ export function SettingsApp() {
         setActive("models");
         return;
       }
-      if ((VALID_TABS as string[]).includes(detail)) {
+      if (VALID_TABS.has(detail)) {
+        setQuery("");
         setActive(detail as SettingsTab);
       }
     };
@@ -129,7 +149,10 @@ export function SettingsApp() {
       >
         <Tabs
           value={active}
-          onValueChange={(v) => setActive(v as SettingsTab)}
+          onValueChange={(v) => {
+            setQuery("");
+            setActive(v as SettingsTab);
+          }}
           orientation="horizontal"
           className="flex-1 items-center"
           data-tauri-drag-region
@@ -154,6 +177,25 @@ export function SettingsApp() {
 
       <main className="min-h-0 flex-1 overflow-y-auto px-8 pt-6 pb-7 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="mx-auto w-full max-w-160">
+          <Input
+            type="search"
+            aria-label="Search settings"
+            placeholder="Search settings…"
+            className="mb-5 max-w-72"
+            value={query}
+            onChange={(event) => {
+              const value = event.target.value;
+              setQuery(value);
+              if (value.trim().length < 3) return;
+              const [match, ...others] = searchTabs(value);
+              if (match && others.length === 0) setActive(match.id);
+            }}
+          />
+          {query.trim().length >= 3 && searchTabs(query).length === 0 && (
+            <p role="status" className="mb-4 text-xs text-muted-foreground">
+              No matching settings.
+            </p>
+          )}
           {ActiveSection && <ActiveSection />}
         </div>
       </main>

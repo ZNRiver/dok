@@ -1,10 +1,13 @@
+// Modified for Dok from Terax by Crynta. See NOTICE.
 import type { SearchTarget } from "@/modules/header";
+import { BACKUP_SEARCH_TERMS, type SettingsTab } from "@/modules/settings/openSettingsWindow";
 import { MAX_PANES_PER_TAB, type Tab } from "@/modules/tabs";
 import { leafIds } from "@/modules/terminal";
 import {
   Cancel01Icon,
   DashboardSquare01Icon,
   FileEditIcon,
+  File01Icon,
   FileSearchIcon,
   Globe02Icon,
   IncognitoIcon,
@@ -55,7 +58,7 @@ export type CommandPaletteActionContext = {
   toggleHiddenFiles: () => void;
   toggleAi: () => void;
   askAiSelection: () => void;
-  openSettings: () => void;
+  openSettings: (tab?: SettingsTab) => void;
   openKeyboardShortcuts: () => void;
   spaces: { id: string; name: string }[];
   activeSpaceId: string | null;
@@ -101,6 +104,14 @@ export function createCommandItems(
       keywords: ["theme", "appearance", "color", "dark", "light"],
       icon: PaintBoardIcon,
       run: noop,
+    },
+    {
+      id: "settings.backup",
+      title: "Backup: Import or export settings",
+      group: "General",
+      keywords: BACKUP_SEARCH_TERMS,
+      icon: File01Icon,
+      run: () => ctx.openSettings("backup"),
     },
     {
       id: "shortcuts.open",

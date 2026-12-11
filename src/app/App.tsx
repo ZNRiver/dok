@@ -1332,7 +1332,7 @@ export default function App() {
             toggleHiddenFiles,
             toggleAi: togglePanelAndFocus,
             askAiSelection: askFromSelection,
-            openSettings: () => void openSettingsWindow(),
+            openSettings: (tab) => void openSettingsWindow(tab),
             openKeyboardShortcuts: () => void openSettingsWindow("shortcuts"),
             spaces: useSpaces.getState().spaces,
             activeSpaceId,

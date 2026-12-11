@@ -1,3 +1,4 @@
+// Modified for Dok from Terax by Crynta. See NOTICE.
 import {
   Tooltip,
   TooltipContent,
@@ -10,8 +11,9 @@ import {
   AiStatusBarControls,
 } from "@/modules/ai/components/AiStatusBarControls";
 import { LspStatusPill } from "@/modules/lsp";
+import { openSettingsWindow } from "@/modules/settings/openSettingsWindow";
 import type { WorkspaceEnv } from "@/modules/workspace";
-import { IncognitoIcon } from "@hugeicons/core-free-icons";
+import { File01Icon, IncognitoIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CwdBreadcrumb } from "./CwdBreadcrumb";
 import { DiagnosticsBadge } from "./DiagnosticsBadge";
@@ -71,6 +73,15 @@ export function StatusBar({
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <AgentStatusPill onClick={onOpenMini} />
+        <button
+          type="button"
+          title="Open Backup settings"
+          onClick={() => void openSettingsWindow("backup")}
+          className="flex h-6 items-center gap-1 rounded-md border border-border/60 bg-card px-2 text-xs text-muted-foreground hover:border-border hover:bg-accent hover:text-foreground"
+        >
+          <HugeiconsIcon icon={File01Icon} size={12} strokeWidth={1.75} />
+          <span>Backup</span>
+        </button>
         {panelOpen && hasComposer ? (
           <AiStatusBarControls />
         ) : (
