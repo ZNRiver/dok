@@ -1,7 +1,7 @@
 # Modified for Dok from Terax by Crynta. See NOTICE.
 [package]
 name = "dok"
-version = "0.9.0"
+version = "0.0.1"
 description = "Dok — an open-source AI-native terminal emulator"
 authors = ["crynta"]
 license = "Apache-2.0"
@@ -14,7 +14,7 @@ default-members = [".", "crates/dok-cli", "crates/dok-control-protocol"]
 resolver = "2"
 
 [workspace.package]
-version = "0.9.0"
+version = "0.0.1"
 edition = "2021"
 license = "Apache-2.0"
 

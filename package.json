@@ -1,7 +1,7 @@
 {
   "name": "dok",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.0.1",
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "bun@1.4.5",
