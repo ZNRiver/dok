@@ -10,8 +10,9 @@ management with native file pickers. Dok also added password-protected backup
 and restore for settings and credentials.
 Third-party components retain their own licenses and upstream attribution.
 
-The backup uses ring and zeroize. Their upstream license notices are supplied
-under licenses/backup/ in source and binary distributions.
+The backup uses ring and zeroize. The terminal incorporates components from
+ghostty-web, Ghostty, Restty, and xterm.js. Their upstream license texts are
+collected in LICENSE, packaged as licenses/LICENSE.txt.
 
 The SFTP client uses russh-sftp (https://github.com/AspectUnk/russh-sftp)
 under Apache-2.0. Its native file dialogs use tauri-plugin-dialog and
@@ -19,29 +20,8 @@ tauri-plugin-fs, copyright 2019-2023 Tauri Programme within The Commons
 Conservancy, under the Apache-2.0 option of their dual license. The
 Apache-2.0 license text is supplied with this distribution.
 
-Native file dialogs also use RFD (https://github.com/PolyMeilex/rfd):
-
-MIT License
-
-Copyright (c) 2022 Bartłomiej Maryńczak
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Native file dialogs also use RFD (https://github.com/PolyMeilex/rfd),
+Copyright (c) 2022 Bartłomiej Maryńczak, under the MIT License. See LICENSE.
 
 The module registration in src-tauri/src/modules/mod.rs was modified for Dok.
 
