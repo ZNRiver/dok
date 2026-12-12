@@ -34,6 +34,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { nativeDropClientPoint } from "@/lib/nativeDropPoint";
+import { IS_WINDOWS } from "@/lib/platform";
 import {
   Add01Icon,
   ArrowUp01Icon,
@@ -46,7 +48,14 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type DragDropEvent, getCurrentWebview } from "@tauri-apps/api/webview";
+import {
+  type FormEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { receiveSshPrompt, type SshPromptEvent } from "./prompts";
 
 type Profile = { id: string; name: string };
@@ -65,6 +74,14 @@ type Directory = {
   truncated: boolean;
 };
 type TextFile = { text: string; revision: string };
+type UploadProgress = {
+  name: string;
+  fileNumber: number;
+  fileCount: number;
+  bytesWritten: number;
+  totalBytes: number;
+  complete: boolean;
+};
 type DialogState =
   | { kind: "createDirectory" | "createFile" }
   | { kind: "rename" | "delete"; entry: Entry }
@@ -107,6 +124,9 @@ export function SftpFiles({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const [dropActive, setDropActive] = useState(false);
+  const panel = useRef<HTMLElement>(null);
   const session = useRef<string | null>(null);
   const working = useRef(false);
   const candidate =
@@ -132,6 +152,8 @@ export function SftpFiles({
     setProfile(null);
     setError("");
     setNotice("");
+    setDropActive(false);
+    setUploadProgress(null);
   }
 
   function showDirectory(next: Directory) {
@@ -190,6 +212,75 @@ export function SftpFiles({
     const next = await invoke<Directory>("sftp_list", { session: id, path });
     if (session.current === id) showDirectory(next);
   }
+
+  function upload(destination: RemotePath, droppedFiles?: string[]) {
+    void execute(droppedFiles ? "Uploading…" : "Choose a file…", async (id) => {
+      const progress = new Channel<UploadProgress>((update) => {
+        if (session.current === id) setUploadProgress(update);
+      });
+      let uploaded: boolean;
+      try {
+        uploaded = await invoke<boolean>("sftp_upload", {
+          session: id,
+          directory: destination,
+          droppedFiles: droppedFiles ?? null,
+          progress,
+        });
+      } catch (cause) {
+        // A batch may have completed earlier files before encountering an error.
+        if (droppedFiles && session.current === id) {
+          await navigate(id, destination).catch(() => {});
+        }
+        throw cause;
+      } finally {
+        progress.onmessage = () => {};
+        if (session.current === id) setUploadProgress(null);
+      }
+      if (uploaded && session.current === id) {
+        setBusy("Refreshing…");
+        setNotice("Upload complete.");
+        await navigate(id, destination);
+      }
+    });
+  }
+
+  const handleFileDrop = useEffectEvent((event: DragDropEvent) => {
+    if (event.type === "leave" || !directory || dialog || working.current) {
+      setDropActive(false);
+      return;
+    }
+    const { x, y } = nativeDropClientPoint(
+      event.position,
+      IS_WINDOWS,
+      window.devicePixelRatio,
+    );
+    const overPanel =
+      panel.current?.contains(document.elementFromPoint(x, y)) ?? false;
+    setDropActive(event.type !== "drop" && overPanel);
+    if (event.type === "drop" && overPanel && event.paths.length > 0) {
+      upload(directory.path, event.paths);
+    }
+  });
+
+  const connected = directory !== null;
+  useEffect(() => {
+    if (!connected) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void getCurrentWebview()
+      .onDragDropEvent(({ payload }) => {
+        if (!disposed) handleFileDrop(payload);
+      })
+      .then((stop) => {
+        if (disposed) stop();
+        else unlisten = stop;
+      })
+      .catch((cause) => console.error("[dok] SFTP drop listen failed:", cause));
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [connected]);
 
   function openEntry(entry: Entry) {
     if (entry.kind === "directory" || entry.kind === "link") {
@@ -259,6 +350,14 @@ export function SftpFiles({
   }
 
   const disabled = Boolean(busy);
+  const uploadPercent = uploadProgress?.complete
+    ? 100
+    : uploadProgress?.totalBytes
+      ? Math.min(
+          99,
+          Math.floor((uploadProgress.bytesWritten / uploadProgress.totalBytes) * 100),
+        )
+      : 0;
   const title =
     dialog?.kind === "edit"
       ? `Edit ${dialog.entry.name}`
@@ -270,8 +369,9 @@ export function SftpFiles({
 
   return (
     <section
+      ref={panel}
       aria-label="SFTP files"
-      className="flex h-full min-h-0 flex-col text-xs"
+      className="relative flex h-full min-h-0 flex-col text-xs"
     >
       {!directory && (
         <div className="grid gap-2 px-3 py-3">
@@ -378,18 +478,7 @@ export function SftpFiles({
               size="xs"
               variant="outline"
               disabled={disabled}
-              onClick={() => {
-                void execute("Uploading…", async (id) => {
-                  const uploaded = await invoke<boolean>("sftp_upload", {
-                    session: id,
-                    directory: directory.path,
-                  });
-                  if (uploaded && session.current === id) {
-                    setNotice("Upload complete.");
-                    await navigate(id, directory.path);
-                  }
-                });
-              }}
+              onClick={() => upload(directory.path)}
             >
               <HugeiconsIcon icon={Upload01Icon} />
               Upload
@@ -422,7 +511,25 @@ export function SftpFiles({
           {error}
         </p>
       )}
-      {directory && (busy || notice) && (
+      {directory && uploadProgress && (
+        <div className="grid gap-1.5 px-3 py-2">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span className="min-w-0 flex-1 truncate" title={uploadProgress.name}>
+              {uploadProgress.fileCount > 1 &&
+                `${uploadProgress.fileNumber}/${uploadProgress.fileCount} · `}
+              {uploadProgress.name}
+            </span>
+            <span className="shrink-0 tabular-nums">{uploadPercent}%</span>
+          </div>
+          <progress
+            aria-label={`Uploading ${uploadProgress.name}`}
+            className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
+            max={100}
+            value={uploadPercent}
+          />
+        </div>
+      )}
+      {directory && !uploadProgress && (busy || notice) && (
         <p role="status" className="px-3 py-1.5 text-muted-foreground">
           {busy || notice}
         </p>
@@ -604,6 +711,11 @@ export function SftpFiles({
             </ValidatedForm>
           </DialogContent>
         </Dialog>
+      )}
+      {directory && dropActive && !disabled && !dialog && (
+        <div className="pointer-events-none absolute inset-1 z-10 grid place-items-center rounded-md border border-dashed border-primary bg-background/90 p-3 text-center font-medium">
+          Drop files to upload
+        </div>
       )}
     </section>
   );

@@ -1,9 +1,11 @@
 // Added for Dok. Licensed under Apache-2.0.
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use russh_sftp::client::{Config, SftpSession};
-use tauri::{ipc::JavaScriptChannelId, AppHandle, State, WebviewWindow};
+use serde::Serialize;
+use tauri::{ipc::JavaScriptChannelId, AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tokio::io::{join, AsyncReadExt};
 use tokio::sync::{oneshot, watch};
@@ -256,38 +258,87 @@ pub async fn sftp_save_text(
     .await
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UploadProgress {
+    name: String,
+    file_number: usize,
+    file_count: usize,
+    bytes_written: u64,
+    total_bytes: u64,
+    complete: bool,
+}
+
 #[tauri::command]
 pub async fn sftp_upload(
     window: WebviewWindow,
+    webview: tauri::Webview,
     state: State<'_, SftpState>,
     session: String,
     directory: Vec<u8>,
+    dropped_files: Option<Vec<PathBuf>>,
+    progress: JavaScriptChannelId,
 ) -> Result<bool, String> {
     main_window(&window)?;
+    let progress = progress.channel_on(webview);
     let directory = remote_path(directory)?;
     let connection = state.get(&session)?;
     connection.client()?;
-    let (send, receive) = oneshot::channel();
-    window
-        .dialog()
-        .file()
-        .set_parent(&window)
-        .set_title("Upload to SFTP server")
-        .pick_file(move |path| {
-            let _ = send.send(path);
-        });
-    let Some(local) = receive.await.map_err(|_| "The file picker closed.")? else {
-        return Ok(false);
+    let files = if let Some(files) = dropped_files {
+        // Tauri grants native drops to this scope before notifying the webview.
+        let scope = window.asset_protocol_scope();
+        if files
+            .iter()
+            .any(|path| !path.is_absolute() || !scope.is_allowed(path))
+        {
+            return Err("Drop local files onto the SFTP panel to upload them.".into());
+        }
+        files
+    } else {
+        let (send, receive) = oneshot::channel();
+        window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Upload to SFTP server")
+            .pick_file(move |path| {
+                let _ = send.send(path);
+            });
+        let Some(local) = receive.await.map_err(|_| "The file picker closed.")? else {
+            return Ok(false);
+        };
+        vec![local.into_path().map_err(|error| error.to_string())?]
     };
-    let local = local.into_path().map_err(|error| error.to_string())?;
+    let file_count = files.len();
+    if file_count == 0 {
+        return Ok(false);
+    }
     let _operation = connection.operation.lock().await;
-    sftp_files::upload(
-        connection.client()?,
-        directory,
-        &local,
-        connection.closed.subscribe(),
-    )
-    .await?;
+    for (index, local) in files.iter().enumerate() {
+        sftp_files::upload(
+            connection.client()?,
+            directory.clone(),
+            local,
+            connection.closed.subscribe(),
+            |name, bytes_written, total_bytes, complete| {
+                let _ = progress.send(UploadProgress {
+                    name: name.to_owned(),
+                    file_number: index + 1,
+                    file_count,
+                    bytes_written,
+                    total_bytes,
+                    complete,
+                });
+            },
+        )
+        .await
+        .map_err(|error| {
+            format!(
+                "{}: {error}",
+                local.file_name().unwrap_or_default().to_string_lossy()
+            )
+        })?;
+    }
     Ok(true)
 }
 

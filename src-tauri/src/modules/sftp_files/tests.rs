@@ -273,14 +273,14 @@ async fn sftp_browses_transfers_and_edits_files() {
     let source = local.path().join("upload.bin");
     let binary = vec![0xff; 80 * 1024];
     tokio::fs::write(&source, &binary).await.unwrap();
-    upload(&sftp, "/".into(), &source, stop.clone())
+    upload(&sftp, "/".into(), &source, stop.clone(), |_, _, _, _| {})
         .await
         .unwrap();
     tokio::fs::write(&source, b"must not overwrite")
         .await
         .unwrap();
     assert!(
-        upload(&sftp, "/".into(), &source, stop.clone())
+        upload(&sftp, "/".into(), &source, stop.clone(), |_, _, _, _| {})
             .await
             .is_err()
     );

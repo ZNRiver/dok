@@ -2,7 +2,7 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use russh_sftp::client::SftpSession;
 use russh_sftp::protocol::{FileAttributes, FileType, OpenFlags, SftpString};
@@ -259,7 +259,7 @@ pub async fn save_text(
         return Err("The editor supports UTF-8 text files up to 2 MB.".into());
     }
     if text != old {
-        let staged = stage_file(sftp, &path, text.as_bytes(), stop.clone()).await?;
+        let staged = stage_file(sftp, &path, text.as_bytes(), stop.clone(), |_| {}).await?;
         let result: Result<(), String> = async {
             if let Some(mode) = metadata.permissions {
                 let mut attrs = FileAttributes::empty();
@@ -304,17 +304,37 @@ pub async fn upload(
     directory: SftpString,
     local: &Path,
     stop: watch::Receiver<bool>,
+    mut on_progress: impl FnMut(&str, u64, u64, bool),
 ) -> Result<(), String> {
     let name = local
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or("Invalid upload filename.")?;
     let target = child_path(&directory, name.as_bytes())?;
-    let mut input = tokio::fs::File::open(local).await.map_err(remote_error)?;
-    if !input.metadata().await.map_err(remote_error)?.is_file() {
+    if !tokio::fs::metadata(local)
+        .await
+        .map_err(remote_error)?
+        .is_file()
+    {
         return Err("Select a regular file to upload.".into());
     }
-    let staged = stage_file(sftp, &target, &mut input, stop.clone()).await?;
+    let mut input = tokio::fs::File::open(local).await.map_err(remote_error)?;
+    let metadata = input.metadata().await.map_err(remote_error)?;
+    if !metadata.is_file() {
+        return Err("Select a regular file to upload.".into());
+    }
+    let total = metadata.len();
+    let mut last_update = Instant::now();
+    let mut written = 0;
+    on_progress(name, written, total, false);
+    let staged = stage_file(sftp, &target, &mut input, stop.clone(), |bytes| {
+        written = bytes;
+        if last_update.elapsed() >= Duration::from_millis(100) {
+            on_progress(name, written, total, false);
+            last_update = Instant::now();
+        }
+    })
+    .await?;
     let result = if *stop.borrow() {
         Err("SFTP connection closed.".into())
     } else {
@@ -325,7 +345,9 @@ pub async fn upload(
     if result.is_err() {
         let _ = sftp.remove_file(staged).await;
     }
-    result
+    result?;
+    on_progress(name, written, total, true);
+    Ok(())
 }
 
 async fn stage_file(
@@ -333,6 +355,7 @@ async fn stage_file(
     target: &SftpString,
     mut input: impl AsyncRead + Unpin,
     mut stop: watch::Receiver<bool>,
+    mut on_progress: impl FnMut(u64),
 ) -> Result<SftpString, String> {
     let mut random = [0; 16];
     getrandom::fill(&mut random).map_err(|_| "Could not create a temporary remote file.")?;
@@ -348,9 +371,22 @@ async fn stage_file(
         )
         .await
         .map_err(remote_error)?;
-    let result = tokio::select! {
+    let result: Result<(), String> = tokio::select! {
         _ = stop.wait_for(|closed| *closed) => Err("SFTP connection closed.".into()),
-        result = tokio::io::copy(&mut input, &mut output) => result.map_err(remote_error),
+        result = async {
+            let mut buffer = vec![0; 64 * 1024];
+            let mut written = 0;
+            loop {
+                let count = input.read(&mut buffer).await.map_err(remote_error)?;
+                if count == 0 {
+                    break;
+                }
+                output.write_all(&buffer[..count]).await.map_err(remote_error)?;
+                written += count as u64;
+                on_progress(written);
+            }
+            output.flush().await.map_err(remote_error)
+        } => result,
     };
     let closed = output.close().await.map_err(remote_error);
     if let Err(error) = result.and(closed) {
